@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRINTMATE – Smart Online Printing Service</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background-color: #F8F9FF; color: #20243A; font-family: 'Be Vietnam Pro', 'Inter', sans-serif; }
+    h1, h2, h3, .font-heading { font-family: 'Outfit', 'Be Vietnam Pro', sans-serif; }
+    .neo-card { background: #FFFFFF; border: 2px solid #20243A; box-shadow: 6px 6px 0px #C4B5FD; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+    .neo-card:hover { transform: translateY(-3px); box-shadow: 8px 10px 0px #5865F2; }
+    .glass-soft { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border: 1.5px solid rgba(196, 181, 253, 0.7); }
+    .grad-primary { background: linear-gradient(135deg, #5865F2, #A78BFA); }
+    @keyframes floatSoft { 0%, 100% { transform: translateY(0px) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+    @keyframes scanBeam { 0% { top: 0%; } 50% { top: 92%; } 100% { top: 0%; } }
+    .animate-float-soft { animation: floatSoft 4.6s ease-in-out infinite; }
+    .scan-beam { animation: scanBeam 1.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .animate-float-soft, .scan-beam, .neo-card { animation: none !important; transition: none !important; } }
+    .drop-glow { border-color: #5865F2 !important; background: linear-gradient(135deg, rgba(88,101,242,0.08), rgba(167,139,250,0.12)); box-shadow: 0 0 32px rgba(88, 101, 242, 0.28); }
+    .docx-preview-body h1, .docx-preview-body h2 { font-weight: 800; margin: 12px 0 6px; color: #20243A; }
+    .docx-preview-body p { margin-bottom: 8px; line-height: 1.6; }
+    .docx-preview-body table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    .docx-preview-body td, .docx-preview-body th { border: 1px solid #cbd5e1; padding: 6px; }
+  </style>
+</head>
+<body>
+
+  <div id="toast-box" class="fixed bottom-5 right-5 z-[9999] flex max-w-sm flex-col gap-2"></div>
+
+  <!-- Header -->
+  <header id="site-header" class="sticky top-0 z-50 transition-all duration-300 bg-[#F8F9FF]/75 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5">
+      <div onclick="showPage('home')" class="flex cursor-pointer items-center gap-2.5">
+        <div class="grad-primary flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-lg shadow-indigo-500/30">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+        </div>
+        <div>
+          <span class="font-heading block text-lg font-black tracking-tight text-[#20243A]">PRINTMATE</span>
+          <span class="block text-[9px] font-bold tracking-widest text-[#777B91]">YOUR FILE. OUR PRINT.</span>
+        </div>
+      </div>
+
+      <nav class="hidden items-center gap-6 lg:flex text-sm font-semibold">
+        <button onclick="showPage('home')" class="nav-link text-[#5865F2]" data-page="home">Trang chủ</button>
+        <button onclick="showPage('order')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="order">Đặt in</button>
+        <button onclick="showPage('pricing')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="pricing">Bảng giá</button>
+        <button onclick="showPage('track')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="track">Theo dõi đơn</button>
+        <button onclick="showPage('about')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="about">Giới thiệu</button>
+        <button onclick="showPage('contact')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="contact">Liên hệ</button>
+        <button onclick="showPage('admin')" class="nav-link text-[#777B91] hover:text-[#20243A]" data-page="admin">Admin</button>
+        <button onclick="showPage('order')" class="grad-primary rounded-2xl px-5 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-indigo-500/25 transition hover:scale-105 active:scale-95">ĐẶT IN NGAY</button>
+      </nav>
+
+      <button onclick="toggleMobileMenu()" class="rounded-xl border-2 border-[#20243A] bg-white p-2 lg:hidden" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#20243A" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="hidden border-t border-indigo-100 bg-white px-4 py-4 space-y-2 lg:hidden text-sm font-bold">
+      <button onclick="showPage('home');toggleMobileMenu()" class="block w-full text-left py-1.5">Trang chủ</button>
+      <button onclick="showPage('order');toggleMobileMenu()" class="block w-full text-left py-1.5">Đặt in</button>
+      <button onclick="showPage('pricing');toggleMobileMenu()" class="block w-full text-left py-1.5">Bảng giá</button>
+      <button onclick="showPage('track');toggleMobileMenu()" class="block w-full text-left py-1.5">Theo dõi đơn</button>
+      <button onclick="showPage('about');toggleMobileMenu()" class="block w-full text-left py-1.5">Giới thiệu</button>
+      <button onclick="showPage('contact');toggleMobileMenu()" class="block w-full text-left py-1.5">Liên hệ</button>
+      <button onclick="showPage('admin');toggleMobileMenu()" class="block w-full text-left py-1.5">Quản trị Admin</button>
+      <button onclick="showPage('order');toggleMobileMenu()" class="grad-primary w-full rounded-xl py-3 text-white font-extrabold">ĐẶT IN NGAY</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ==================== 1. TRANG CHỦ ==================== -->
+    <section id="page-home" class="page-view space-y-20 pb-16">
+      <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-10 lg:grid-cols-2">
+        <div class="space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border-2 border-[#20243A] bg-[#FDE68A] px-4 py-1.5 text-xs font-extrabold text-[#20243A] shadow-[3px_3px_0_#20243A]">
+            ✨ YOUR FILE. OUR PRINT. YOUR CONVENIENCE.
+          </div>
+          <h1 class="font-heading text-5xl font-black leading-[1.08] tracking-tight text-[#20243A] md:text-6xl">
+            IN TÀI LIỆU?<br/><span class="bg-gradient-to-r from-[#5865F2] to-[#A78BFA] bg-clip-text text-transparent">CHUYỆN NHỎ!</span>
+          </h1>
+          <p class="text-base leading-relaxed text-[#777B91] md:text-lg">
+            Không cần đến tận tiệm photocopy. Chỉ cần tải file lên, <strong>PRINTMATE</strong> sẽ tự động đếm trang, tính giá và giúp bạn đặt in chỉ trong vài thao tác.
+          </p>
+          <p class="text-sm font-bold text-[#5865F2]">“Đặt in dễ dàng – Nhận tài liệu nhanh chóng – Học tập thông minh hơn.”</p>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <button onclick="showPage('order')" class="grad-primary rounded-2xl px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-indigo-500/30 transition hover:scale-105 active:scale-95">BẮT ĐẦU ĐẶT IN</button>
+            <button onclick="showPage('pricing')" class="rounded-2xl border-2 border-[#20243A] bg-white px-7 py-4 text-sm font-extrabold text-[#20243A] shadow-[4px_4px_0_#20243A] transition hover:-translate-y-0.5">KHÁM PHÁ DỊCH VỤ</button>
+          </div>
+        </div>
+
+        <div class="relative flex justify-center">
+          <div class="relative w-full max-w-md rounded-[36px] border-2 border-[#20243A] bg-gradient-to-br from-[#C4B5FD]/35 via-white to-[#FBCFE8]/45 p-8 shadow-[10px_10px_0_#5865F2]">
+            <span class="absolute -top-4 -left-4 rounded-2xl border-2 border-[#20243A] bg-[#FDE68A] px-3 py-1 text-xs font-black shadow-[3px_3px_0_#20243A]">⭐ GEN Z 2026</span>
+            <span class="absolute -bottom-4 right-6 rounded-2xl border-2 border-[#20243A] bg-[#A7F3D0] px-3 py-1 text-xs font-black shadow-[3px_3px_0_#20243A]">⚡ HỖ TRỢ VIETQR MB BANK</span>
+            <div class="animate-float-soft mx-auto w-56 rounded-2xl border-2 border-[#20243A] bg-white p-4 shadow-lg">
+              <div class="flex items-center justify-between text-xs font-black text-[#5865F2]"><span>📄 De_cuong_12.docx</span><span class="rounded bg-[#FBCFE8] px-1.5 py-0.5 text-[10px] text-[#20243A]">DOCX</span></div>
+              <div class="mt-2.5 h-2 w-4/5 rounded-full bg-[#C4B5FD]"></div><div class="mt-1.5 h-2 w-3/5 rounded-full bg-[#A7F3D0]"></div><div class="mt-1.5 h-2 w-2/3 rounded-full bg-[#FDE68A]"></div>
+            </div>
+            <div class="mt-5 flex flex-col items-center rounded-3xl border-2 border-[#20243A] bg-gradient-to-br from-[#5865F2] to-[#A78BFA] p-6 text-white shadow-inner">
+              <svg width="110" height="90" viewBox="0 0 120 96" fill="none">
+                <rect x="26" y="8" width="68" height="24" rx="6" fill="#FFFFFF" stroke="#20243A" stroke-width="3"/>
+                <rect x="10" y="28" width="100" height="40" rx="12" fill="#EEF2FF" stroke="#20243A" stroke-width="3"/>
+                <rect x="24" y="54" width="72" height="34" rx="6" fill="#FFFFFF" stroke="#20243A" stroke-width="3"/>
+                <circle cx="92" cy="42" r="5" fill="#A7F3D0" stroke="#20243A" stroke-width="2"/>
+                <line x1="36" y1="66" x2="84" y2="66" stroke="#A78BFA" stroke-width="4" stroke-linecap="round"/>
+                <line x1="36" y1="76" x2="70" y2="76" stroke="#5865F2" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+              <div class="mt-2 flex flex-wrap justify-center gap-1.5 text-[10px] font-black">
+                <span class="rounded-lg bg-white/20 px-2 py-1">PDF</span><span class="rounded-lg bg-white/20 px-2 py-1">DOCX</span><span class="rounded-lg bg-white/20 px-2 py-1">PPTX</span><span class="rounded-lg bg-white/20 px-2 py-1">JPG/PNG</span><span class="rounded-lg bg-white/20 px-2 py-1">TXT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-auto grid max-w-7xl gap-4 px-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass-soft rounded-2xl p-5 shadow-sm"><div class="text-2xl">🚀</div><div class="mt-2 font-extrabold text-[#5865F2]">Đặt in trực tuyến</div><div class="mt-1 text-xs text-[#777B91]">Gửi file 24/7 ngay trên điện thoại hoặc laptop.</div></div>
+        <div class="glass-soft rounded-2xl p-5 shadow-sm"><div class="text-2xl">🧮</div><div class="mt-2 font-extrabold text-[#5865F2]">Tính giá tự động</div><div class="mt-1 text-xs text-[#777B91]">Công thức minh bạch theo từng trang và từng tờ giấy.</div></div>
+        <div class="glass-soft rounded-2xl p-5 shadow-sm"><div class="text-2xl">📂</div><div class="mt-2 font-extrabold text-[#5865F2]">Hỗ trợ đa định dạng</div><div class="mt-1 text-xs text-[#777B91]">PDF, DOCX, PPTX, JPG, PNG, WEBP, GIF, BMP, TXT.</div></div>
+        <div class="glass-soft rounded-2xl p-5 shadow-sm"><div class="text-2xl">💳</div><div class="mt-2 font-extrabold text-[#5865F2]">Thanh toán VietQR & COD</div><div class="mt-1 text-xs text-[#777B91]">Quét QR ngân hàng tự động điền số tiền hoặc trả tiền mặt.</div></div>
+      </div>
+
+      <div class="mx-auto max-w-7xl px-4">
+        <h2 class="mb-8 text-center text-3xl font-black text-[#20243A]">QUY TRÌNH 4 BƯỚC TẠI PRINTMATE</h2>
+        <div class="grid gap-5 md:grid-cols-4">
+          <div class="neo-card rounded-3xl p-6"><div class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-2xl">📤</div><div class="text-xs font-black text-[#5865F2]">01 – UPLOAD</div><div class="mt-1 text-lg font-extrabold">Tải tài liệu</div></div>
+          <div class="neo-card rounded-3xl p-6"><div class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-100 text-2xl">🎛️</div><div class="mt-1 text-xs font-black text-[#A78BFA]">02 – CUSTOMIZE</div><div class="mt-1 text-lg font-extrabold">Tùy chỉnh cách in</div></div>
+          <div class="neo-card rounded-3xl p-6"><div class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A7F3D0]/60 text-2xl">💰</div><div class="text-xs font-black text-emerald-700">03 – CALCULATE</div><div class="mt-1 text-lg font-extrabold">Tính số tờ & chi phí</div></div>
+          <div class="neo-card rounded-3xl p-6"><div class="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBCFE8]/70 text-2xl">🎁</div><div class="text-xs font-black text-pink-700">04 – RECEIVE</div><div class="mt-1 text-lg font-extrabold">Thanh toán & Nhận</div></div>
+        </div>
+      </div>
+
+      <div class="mx-auto max-w-7xl px-4">
+        <h2 class="mb-8 text-center text-3xl font-black text-[#20243A]">CÁC DỊCH VỤ IN ẤN NỔI BẬT</h2>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">🖤</div><h3 class="font-extrabold">In trắng đen</h3><p class="text-xs text-[#777B91]">Chỉ từ 500đ/mặt.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">🌈</div><h3 class="font-extrabold">In màu</h3><p class="text-xs text-[#777B91]">Chuẩn màu cho slide, đồ họa.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">📄</div><h3 class="font-extrabold">In hai mặt</h3><p class="text-xs text-[#777B91]">Tiết kiệm 50% lượng giấy.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">📠</div><h3 class="font-extrabold">Scan tài liệu</h3><p class="text-xs text-[#777B91]">Số hóa nhanh sang PDF.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">🛡️</div><h3 class="font-extrabold">Ép plastic</h3><p class="text-xs text-[#777B91]">Bền đẹp cho thẻ, công thức.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">📒</div><h3 class="font-extrabold">Đóng gáy</h3><p class="text-xs text-[#777B91]">Gáy lò xo hoặc bấm ghim.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+          <div class="neo-card rounded-2xl p-5 flex flex-col justify-between gap-3"><div><div class="text-3xl mb-2">🎨</div><h3 class="font-extrabold">In poster nhỏ</h3><p class="text-xs text-[#777B91]">Sự kiện CLB học đường.</p></div><button onclick="showPage('order')" class="text-left text-xs font-extrabold text-[#5865F2] hover:underline">Đặt in ngay →</button></div>
+        </div>
+      </div>
+
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="rounded-[32px] border-2 border-[#20243A] bg-gradient-to-r from-[#5865F2] via-[#A78BFA] to-[#FBCFE8] p-10 text-center text-white shadow-[8px_8px_0_#20243A]">
+          <h2 class="text-3xl font-black md:text-4xl">YOUR STUDY, YOUR STYLE!</h2>
+          <p class="mt-2 text-sm md:text-base opacity-95">Tiết kiệm thời gian để tập trung vào điều quan trọng hơn: Học tập.</p>
+          <button onclick="showPage('order')" class="mt-6 rounded-2xl bg-[#20243A] px-8 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:scale-105">ĐẶT IN NGAY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. TRANG ĐẶT IN ==================== -->
+    <section id="page-order" class="page-view hidden mx-auto max-w-7xl px-4 py-10 space-y-8">
+      <div
+        id="drop-zone"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDropFiles(event)"
+        class="rounded-[32px] border-2 border-dashed border-[#C4B5FD] bg-white p-10 text-center transition-all hover:border-[#5865F2]"
+      >
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-3xl text-[#5865F2]">📄</div>
+        <h1 class="mt-3 text-2xl font-black text-[#20243A] md:text-3xl">DROP YOUR FILE HERE!</h1>
+        <p class="mt-1 text-sm text-[#777B91]">Kéo thả tài liệu vào đây hoặc nhấn để chọn file từ thiết bị.</p>
+        <p class="mt-1 text-xs font-semibold text-[#5865F2]">Hỗ trợ: PDF, DOCX, PPTX, JPG, JPEG, PNG, WEBP, GIF, BMP, TXT, MD, CSV • Tối đa <span id="lbl-max-mb">30</span>MB/file</p>
+        <label class="grad-primary mt-5 inline-block cursor-pointer rounded-2xl px-7 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:scale-105 active:scale-95">
+          CHỌN TÀI LIỆU
+          <input id="file-picker" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif,.bmp,.txt,.md,.csv" class="hidden" onchange="handleInputFiles(event)" />
+        </label>
+      </div>
+
+      <div id="files-grid" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
+
+      <div id="order-workspace" class="hidden grid gap-8 lg:grid-cols-12">
+        <div class="space-y-6 rounded-3xl border-2 border-[#20243A] bg-white p-6 shadow-[6px_6px_0_#C4B5FD] lg:col-span-7">
+          <div id="analysis-card" class="rounded-2xl border border-indigo-100 bg-[#F8F9FF] p-4 space-y-1 text-xs"></div>
+
+          <div class="grid gap-4 sm:grid-cols-3 text-xs font-bold">
+            <div><span class="mb-1.5 block text-[#777B91]">Khổ giấy</span><div class="flex gap-2"><button type="button" onclick="setOpt('paperSize','A4')" id="opt-size-A4" class="flex-1 rounded-xl border-2 py-2.5">A4</button><button type="button" onclick="setOpt('paperSize','A5')" id="opt-size-A5" class="flex-1 rounded-xl border-2 py-2.5">A5</button></div></div>
+            <div><span class="mb-1.5 block text-[#777B91]">Màu in</span><div class="flex gap-2"><button type="button" onclick="setOpt('colorMode','BW')" id="opt-color-BW" class="flex-1 rounded-xl border-2 py-2.5">Trắng đen</button><button type="button" onclick="setOpt('colorMode','COLOR')" id="opt-color-COLOR" class="flex-1 rounded-xl border-2 py-2.5">In màu</button></div></div>
+            <div><span class="mb-1.5 block text-[#777B91]">Kiểu in</span><div class="flex gap-2"><button type="button" onclick="setOpt('printSide','SINGLE')" id="opt-side-SINGLE" class="flex-1 rounded-xl border-2 py-2.5">Một mặt</button><button type="button" onclick="setOpt('printSide','DOUBLE')" id="opt-side-DOUBLE" class="flex-1 rounded-xl border-2 py-2.5">Hai mặt</button></div></div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2 text-xs font-bold">
+            <div><span class="mb-1 block text-[#777B91]">Số lượng bản in (1 – 100)</span><input id="opt-copies" type="number" min="1" max="100" value="1" oninput="setOpt('copies', Number(this.value))" class="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5" /></div>
+            <div><span class="mb-1 block text-[#777B91]">Phạm vi trang (VD: all hoặc 1-20, 25, 30-35)</span><input id="opt-range" type="text" value="all" oninput="setOpt('pageRange', this.value)" class="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5" /></div>
+          </div>
+          <div id="range-error-msg" class="hidden text-xs font-bold text-rose-600"></div>
+
+          <div id="slides-per-sheet-wrap" class="hidden text-xs font-bold">
+            <span class="mb-1.5 block text-[#777B91]">Số slide trên 1 mặt in (hỗ trợ PPT/PPTX):</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="setOpt('slidesPerPage',1)" id="opt-spp-1" class="rounded-xl border-2 px-4 py-2">1 slide</button>
+              <button type="button" onclick="setOpt('slidesPerPage',2)" id="opt-spp-2" class="rounded-xl border-2 px-4 py-2">2 slides</button>
+              <button type="button" onclick="setOpt('slidesPerPage',4)" id="opt-spp-4" class="rounded-xl border-2 px-4 py-2">4 slides</button>
+              <button type="button" onclick="setOpt('slidesPerPage',6)" id="opt-spp-6" class="rounded-xl border-2 px-4 py-2">6 slides</button>
+            </div>
+          </div>
+
+          <div class="text-xs font-bold">
+            <span class="mb-2 block text-[#777B91]">Dịch vụ bổ sung</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="toggleExtra('STAPLE')" id="ext-STAPLE" class="rounded-xl border-2 px-3.5 py-2">Ghim</button>
+              <button type="button" onclick="toggleExtra('BINDING')" id="ext-BINDING" class="rounded-xl border-2 px-3.5 py-2">Đóng gáy lò xo</button>
+              <button type="button" onclick="toggleExtra('SCAN')" id="ext-SCAN" class="rounded-xl border-2 px-3.5 py-2">Scan</button>
+              <button type="button" onclick="toggleExtra('LAMINATE')" id="ext-LAMINATE" class="rounded-xl border-2 px-3.5 py-2">Ép plastic</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-5 lg:col-span-5">
+          <div id="invoice-box" class="neo-card rounded-3xl p-6 space-y-2 text-sm"></div>
+
+          <div class="rounded-2xl border-2 border-emerald-300 bg-[#A7F3D0]/35 p-4 text-xs">
+            <div class="font-black text-emerald-900">🌿 PRINT GREEN – Print smarter, waste less.</div>
+            <p id="print-green-msg" class="mt-1 text-emerald-800"></p>
+          </div>
+
+          <form onsubmit="submitOrder(event)" class="rounded-3xl border-2 border-[#20243A] bg-white p-6 shadow-sm space-y-3 text-sm">
+            <div class="flex items-center justify-between border-b pb-3">
+              <span class="font-black text-[#20243A]">🛒 TỔNG GIỎ HÀNG (<span id="cart-sheets">0</span> tờ • <span id="cart-copies">0</span> bản)</span>
+              <span id="cart-total-amount" class="text-xl font-black text-[#5865F2]">0 VNĐ</span>
+            </div>
+
+            <input id="co-name" required placeholder="Họ và tên *" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="co-phone" required oninput="renderCheckoutQR()" placeholder="Số điện thoại *" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+              <input id="co-class" required placeholder="Lớp (VD: 12T1) *" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+            </div>
+            <input id="co-email" type="email" placeholder="Email nhận xác nhận đơn hàng" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+            <select id="co-delivery" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs">
+              <option value="Nhận tại cổng trường / Phòng Đoàn">Nhận tại cổng trường / Phòng Đoàn</option>
+              <option value="Giao tận lớp học">Giao tận lớp học</option>
+            </select>
+            <input id="co-location" required placeholder="Địa điểm nhận cụ thể *" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+            <input id="co-notes" placeholder="Ghi chú thêm cho cửa hàng..." class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs" />
+
+            <!-- CHỌN PHƯƠNG THỨC THANH TOÁN & QR VIETQR -->
+            <div class="space-y-2 rounded-2xl border-2 border-indigo-100 bg-[#F8F9FF] p-3.5 text-xs">
+              <strong class="block text-[#20243A]">💳 Phương thức thanh toán:</strong>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="pm-btn-qr" onclick="setPaymentMethod('VIETQR')" class="rounded-xl border-2 border-[#5865F2] bg-white py-2 font-extrabold text-[#5865F2]">🏦 Chuyển khoản QR</button>
+                <button type="button" id="pm-btn-cod" onclick="setPaymentMethod('COD')" class="rounded-xl border-2 border-slate-200 bg-white py-2 font-bold text-[#777B91]">💵 Tiền mặt (COD)</button>
+              </div>
+
+              <!-- Khung QR VietQR động -->
+              <div id="checkout-qr-box" class="mt-2 rounded-2xl border-2 border-[#20243A] bg-white p-4 text-center space-y-2 shadow-[4px_4px_0_#A78BFA]">
+                <div class="flex items-center justify-center gap-2 text-[11px] font-black text-[#5865F2]">
+                  <span>VIETQR</span> • <span class="text-rose-600">MB BANK (QUÂN ĐỘI)</span> • <span class="text-emerald-600">NAPAS 247</span>
+                </div>
+                <div id="checkout-qr-render" class="mx-auto flex justify-center"></div>
+                <div class="text-xs font-extrabold text-[#20243A]">LE PHAM HOANG ANH • <span id="qr-acc-lbl" class="text-[#5865F2]">0368853648</span></div>
+                <div class="text-[11px] text-[#777B91]">Số tiền: <strong id="qr-amt-lbl" class="text-[#5865F2]">0đ</strong> • ND: <strong id="qr-memo-lbl" class="text-[#20243A]">PRINTMATE</strong></div>
+                <div class="flex justify-center gap-2 pt-1">
+                  <button type="button" onclick="copyBankAcc()" class="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-[#5865F2]">📋 Copy STK</button>
+                  <button type="button" onclick="copyQRCurrentMemo()" class="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-[#5865F2]">📋 Copy ND CK</button>
+                  <button type="button" onclick="downloadCheckoutQR()" class="rounded-lg bg-[#A7F3D0]/60 px-2.5 py-1 text-[11px] font-bold text-emerald-900">📥 Tải QR</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-[#777B91]">🔒 Dữ liệu khách hàng & tài liệu tự động hết hạn sau 7 ngày, không dùng huấn luyện AI.</p>
+            <button type="submit" class="grad-primary w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:scale-[1.01]">XÁC NHẬN ĐẶT IN</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Màn hình đặt hàng thành công + QR thanh toán đơn hàng -->
+      <div id="order-success-panel" class="hidden mx-auto max-w-2xl">
+        <div class="neo-card rounded-[32px] p-8 text-center space-y-4">
+          <div class="text-5xl">✅</div>
+          <h2 class="text-3xl font-black text-[#20243A]">ĐẶT IN THÀNH CÔNG!</h2>
+          <div class="inline-block rounded-2xl bg-[#F8F9FF] px-6 py-3 text-xl font-black text-[#5865F2]">Mã đơn: #<span id="os-code"></span></div>
+          <p id="os-summary" class="text-sm text-[#777B91]"></p>
+
+          <!-- QR Thanh toán gắn đúng mã đơn vừa tạo -->
+          <div id="os-vietqr-panel" class="hidden mx-auto max-w-sm rounded-2xl border-2 border-[#20243A] bg-[#F8F9FF] p-5 space-y-2">
+            <div class="text-xs font-black text-[#5865F2]">QUÉT MÃ VIETQR ĐỂ THANH TOÁN ĐƠN HÀNG</div>
+            <div id="os-qr-render" class="flex justify-center"></div>
+            <div class="text-xs font-bold text-[#20243A]">MB Bank: <span id="os-qr-acc">0368853648</span> • <span id="os-qr-owner">LE PHAM HOANG ANH</span></div>
+            <div class="text-xs text-[#777B91]">Nội dung CK: <strong id="os-qr-memo" class="text-[#5865F2]"></strong></div>
+          </div>
+
+          <div id="os-email-status" class="rounded-xl p-3 text-xs font-bold"></div>
+          <div class="flex justify-center gap-3 pt-2">
+            <button onclick="resetOrderPage()" class="grad-primary rounded-xl px-6 py-3 text-xs font-extrabold text-white">Đặt đơn mới</button>
+            <button onclick="openTrackWithCode(document.getElementById('os-code').textContent)" class="rounded-xl border-2 border-[#20243A] px-6 py-3 text-xs font-extrabold">Theo dõi đơn ngay</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. BẢNG GIÁ ==================== -->
+    <section id="page-pricing" class="page-view hidden mx-auto max-w-4xl px-4 py-12 space-y-8">
+      <div class="text-center space-y-2"><h1 class="text-4xl font-black text-[#20243A]">BẢNG GIÁ DỊCH VỤ PRINTMATE</h1><p class="text-sm text-[#777B91]">Cập nhật trực tiếp theo cấu hình của quản trị viên.</p></div>
+      <div class="neo-card overflow-hidden rounded-3xl"><table class="w-full text-left text-sm"><thead class="grad-primary text-white"><tr><th class="p-4">Quy cách / Dịch vụ</th><th class="p-4 text-right">Đơn giá</th></tr></thead><tbody id="public-pricing-tbody"></tbody></table></div>
+      <div class="text-center"><button onclick="showPage('order')" class="grad-primary rounded-2xl px-8 py-3.5 text-sm font-extrabold text-white">Tải file tính giá ngay →</button></div>
+    </section>
+
+    <!-- ==================== 4. THEO DÕI ĐƠN ==================== -->
+    <section id="page-track" class="page-view hidden mx-auto max-w-3xl px-4 py-12 space-y-6">
+      <h1 class="text-center text-3xl font-black text-[#20243A]">THEO DÕI ĐƠN HÀNG</h1>
+      <form onsubmit="lookupOrder(event)" class="flex gap-2 rounded-2xl border-2 border-[#20243A] bg-white p-2 shadow-sm">
+        <input id="track-code-input" required placeholder="Nhập mã đơn hàng (VD: PM-2026-0001)" class="flex-1 px-4 py-2 text-sm outline-none" />
+        <button class="grad-primary rounded-xl px-6 py-2.5 text-sm font-extrabold text-white">Tra cứu</button>
+      </form>
+      <div id="track-result"></div>
+    </section>
+
+    <!-- ==================== 5. GIỚI THIỆU ==================== -->
+    <section id="page-about" class="page-view hidden mx-auto max-w-4xl px-4 py-12 space-y-6">
+      <div class="neo-card rounded-3xl p-8 space-y-4">
+        <h1 class="text-3xl font-black text-[#20243A]">GIỚI THIỆU PRINTMATE</h1>
+        <p class="text-sm leading-relaxed text-[#777B91]"><strong>PRINTMATE</strong> là dự án khởi nghiệp học sinh THPT môn Giáo dục Kinh tế và Pháp luật, hỗ trợ đặt in trực tuyến đa định dạng với báo giá minh bạch và thanh toán VietQR tiện lợi.</p>
+        <div class="rounded-2xl bg-[#F8F9FF] border border-indigo-100 p-5 text-xs space-y-2">
+          <strong class="text-[#5865F2]">🔒 CHÍNH SÁCH BẢO MẬT & LƯU TRỮ:</strong>
+          <p>• Kiểm tra chữ ký file thật (magic bytes), chặn file độc hại.</p>
+          <p>• Tài liệu tự động đánh dấu hết hạn sau 7 ngày, không dùng để huấn luyện AI.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. LIÊN HỆ ==================== -->
+    <section id="page-contact" class="page-view hidden mx-auto max-w-lg px-4 py-12">
+      <form onsubmit="submitContact(event)" class="neo-card rounded-3xl p-8 space-y-4">
+        <h1 class="text-2xl font-black text-[#20243A]">LIÊN HỆ PRINTMATE</h1>
+        <input id="ct-name" required placeholder="Họ và tên *" class="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        <input id="ct-email" required type="email" placeholder="Email *" class="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        <input id="ct-phone" placeholder="Số điện thoại" class="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        <textarea id="ct-msg" required rows="4" placeholder="Nội dung cần hỗ trợ..." class="w-full rounded-xl border border-slate-200 p-3 text-sm"></textarea>
+        <button class="grad-primary w-full rounded-xl py-3 text-sm font-extrabold text-white">Gửi liên hệ</button>
+      </form>
+    </section>
+
+    <!-- ==================== 7. QUẢN TRỊ ADMIN ==================== -->
+    <section id="page-admin" class="page-view hidden mx-auto max-w-7xl px-4 py-10 space-y-8">
+      <div id="admin-login-box" class="neo-card mx-auto max-w-md rounded-3xl p-8 space-y-4">
+        <h1 class="text-2xl font-black text-[#20243A]">🔒 ĐĂNG NHẬP ADMIN PRINTMATE</h1>
+        <p class="text-xs text-[#777B91]">Tài khoản ban đầu: <code>lephamhoanganh1234887@gmail.com</code> / Mật khẩu: <code>PrintMate@2026</code></p>
+        <input id="adm-email" type="email" value="lephamhoanganh1234887@gmail.com" class="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        <input id="adm-pass" type="password" placeholder="Mật khẩu quản trị" class="w-full rounded-xl border border-slate-200 p-3 text-sm" />
+        <button onclick="loginAdmin()" class="grad-primary w-full rounded-xl py-3 text-sm font-extrabold text-white">ĐĂNG NHẬP</button>
+      </div>
+
+      <div id="admin-dashboard" class="hidden space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div><h1 class="text-2xl font-black text-[#20243A]">PRINTMATE ADMIN CONTROL CENTER</h1><p class="text-xs text-[#777B91]">Quản trị viên: lephamhoanganh1234887@gmail.com</p></div>
+          <div class="flex gap-2">
+            <button onclick="cleanupExpiredFiles()" class="rounded-xl border-2 border-[#20243A] bg-white px-4 py-2 text-xs font-bold">🧹 Dọn file hết hạn</button>
+            <button onclick="logoutAdmin()" class="rounded-xl bg-rose-100 px-4 py-2 text-xs font-bold text-rose-700">Đăng xuất</button>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6 text-center">
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-orders" class="block text-2xl text-[#5865F2]">0</strong><span class="text-xs text-[#777B91]">Tổng đơn</span></div>
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-rev" class="block text-xl text-emerald-600">0đ</strong><span class="text-xs text-[#777B91]">Doanh thu</span></div>
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-pages" class="block text-2xl text-[#20243A]">0</strong><span class="text-xs text-[#777B91]">Trang in</span></div>
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-sheets" class="block text-2xl text-[#20243A]">0</strong><span class="text-xs text-[#777B91]">Tờ giấy</span></div>
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-pending" class="block text-2xl text-amber-600">0</strong><span class="text-xs text-[#777B91]">Đơn chờ</span></div>
+          <div class="neo-card rounded-2xl p-4"><strong id="ak-topsvc" class="block text-sm font-black text-[#5865F2]">-</strong><span class="text-xs text-[#777B91]">Dịch vụ nhiều nhất</span></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAdmTab('orders', this)" class="adm-tab grad-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white">📦 Đơn hàng & Tải file</button>
+          <button onclick="switchAdmTab('revenue', this)" class="adm-tab rounded-xl bg-white border px-4 py-2 text-xs font-bold">📈 Biểu đồ Doanh thu</button>
+          <button onclick="switchAdmTab('pricing', this)" class="adm-tab rounded-xl bg-white border px-4 py-2 text-xs font-bold">💰 Bảng giá & Dung lượng</button>
+          <button onclick="switchAdmTab('email', this)" class="adm-tab rounded-xl bg-white border px-4 py-2 text-xs font-bold">✉️ Email, VietQR & Server</button>
+          <button onclick="switchAdmTab('customers', this)" class="adm-tab rounded-xl bg-white border px-4 py-2 text-xs font-bold">👥 Khách & Liên hệ</button>
+        </div>
+
+        <div id="admp-orders" class="adm-panel rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-4 overflow-x-auto">
+          <select id="adm-order-filter" onchange="renderAdmin()" class="rounded-xl border px-3 py-2 text-xs font-bold">
+            <option value="ALL">Tất cả đơn hàng</option><option value="Chờ xác nhận">Đơn mới</option><option value="Đang in">Đang in</option><option value="Đã hoàn thành">Hoàn thành</option>
+          </select>
+          <table class="w-full text-left text-xs">
+            <thead><tr class="border-b"><th class="p-2">Mã đơn</th><th class="p-2">Khách hàng</th><th class="p-2">Tài liệu (Tải cho đối tác)</th><th class="p-2">Tổng tiền & TT</th><th class="p-2">Trạng thái</th></tr></thead>
+            <tbody id="adm-orders-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="admp-revenue" class="adm-panel hidden rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-4">
+          <div class="flex gap-2 text-xs"><button onclick="renderRevenueChart('day')" class="rounded-lg bg-indigo-100 px-3 py-1.5 font-bold text-[#5865F2]">Theo ngày</button><button onclick="renderRevenueChart('week')" class="rounded-lg bg-indigo-100 px-3 py-1.5 font-bold text-[#5865F2]">Theo tuần</button><button onclick="renderRevenueChart('month')" class="rounded-lg bg-indigo-100 px-3 py-1.5 font-bold text-[#5865F2]">Theo tháng</button></div>
+          <canvas id="rev-chart" height="100"></canvas>
+        </div>
+
+        <div id="admp-pricing" class="adm-panel hidden rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-4">
+          <div class="flex items-center gap-3 text-xs"><strong>Giới hạn dung lượng (MB):</strong><input id="adm-max-mb" type="number" min="1" max="200" class="w-24 rounded-lg border px-3 py-1.5 font-bold" /><button onclick="saveMaxMB()" class="rounded-lg bg-[#5865F2] px-4 py-1.5 font-bold text-white">Lưu</button></div>
+          <div id="adm-prices-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div id="admp-email" class="adm-panel hidden grid gap-6 lg:grid-cols-2">
+          <div class="rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-3 text-xs">
+            <h3 class="text-sm font-black text-[#5865F2]">✉️ Cấu hình EmailJS & Tài khoản nhận VietQR</h3>
+            <input id="cfg-ejs-svc" placeholder="EmailJS Service ID (VD: service_xxxxxx)" class="w-full rounded-xl border p-2.5" />
+            <input id="cfg-ejs-tpl" placeholder="EmailJS Template ID (VD: template_xxxxxx)" class="w-full rounded-xl border p-2.5" />
+            <input id="cfg-ejs-pub" placeholder="EmailJS Public Key" class="w-full rounded-xl border p-2.5" />
+            <input id="cfg-backend-url" placeholder="Hoặc URL Backend SMTP/LibreOffice (tùy chọn)" class="w-full rounded-xl border p-2.5" />
+
+            <div class="border-t pt-3 space-y-2">
+              <strong class="block text-[#5865F2]">🏦 Tài khoản nhận thanh toán VietQR:</strong>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="cfg-bank-bin" placeholder="BIN (970422)" class="rounded-xl border p-2" />
+                <input id="cfg-bank-acc" placeholder="Số TK" class="rounded-xl border p-2" />
+                <input id="cfg-bank-name" placeholder="Tên chủ TK" class="rounded-xl border p-2" />
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="saveSystemConfig()" class="grad-primary flex-1 rounded-xl py-2.5 font-extrabold text-white">Lưu cấu hình</button>
+              <button onclick="sendTestEmail()" class="rounded-xl border-2 border-[#20243A] bg-[#FDE68A] px-4 py-2.5 font-extrabold text-[#20243A]">🧪 Gửi thử ngay</button>
+            </div>
+            <div class="border-t pt-4 space-y-2">
+              <strong class="block">🔐 Đổi mật khẩu Admin:</strong>
+              <div class="flex gap-2"><input id="adm-new-pass" type="password" placeholder="Mật khẩu mới (>= 6 ký tự)" class="flex-1 rounded-xl border p-2" /><button onclick="changeAdminPassword()" class="rounded-xl bg-[#20243A] px-4 py-2 font-bold text-white">Đổi MK</button></div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-3 text-xs">
+            <h3 class="text-sm font-black">📜 Nhật ký gửi Email (Email Logs)</h3>
+            <div id="adm-emaillogs-list" class="max-h-96 space-y-2 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div id="admp-customers" class="adm-panel hidden grid gap-6 lg:grid-cols-2 text-xs">
+          <div class="rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-2"><h3 class="font-black">👥 Khách hàng đã đặt</h3><div id="adm-customers-list" class="space-y-2"></div></div>
+          <div class="rounded-3xl border-2 border-[#20243A] bg-white p-6 space-y-2"><h3 class="font-black">💬 Tin nhắn liên hệ</h3><div id="adm-contacts-list" class="space-y-2"></div></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-20 border-t border-indigo-100 bg-white py-10 text-center text-xs text-[#777B91]">
+    <p class="font-heading text-sm font-black text-[#20243A]">PRINTMATE – YOUR FILE. OUR PRINT. YOUR CONVENIENCE.</p>
+    <p class="mt-1">Dự án khởi nghiệp học sinh THPT môn Giáo dục Kinh tế và Pháp luật • lephamhoanganh1234887@gmail.com</p>
+  </footer>
+
+  <!-- Modal Xem trước -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3 text-xs">
+        <strong id="pm-title" class="text-sm text-[#20243A]"></strong>
+        <div class="flex items-center gap-2">
+          <div id="pm-pdf-controls" class="flex items-center gap-2">
+            <button onclick="zoomPreview(-0.2)" class="rounded-lg border px-2.5 py-1.5 font-bold">➖</button>
+            <button onclick="zoomPreview(0.2)" class="rounded-lg border px-2.5 py-1.5 font-bold">➕</button>
+            <button onclick="navPreview(-1)" class="rounded-lg border px-2.5 py-1.5 font-bold">◀</button>
+            <span id="pm-page-ind" class="font-bold">Trang 1 / 1</span>
+            <button onclick="navPreview(1)" class="rounded-lg border px-2.5 py-1.5 font-bold">▶</button>
+            <button onclick="addCurrentPreviewPage()" class="rounded-lg bg-[#5865F2] px-3 py-1.5 font-bold text-white">+ Chọn trang này</button>
+          </div>
+          <button onclick="closePreviewModal()" class="rounded-lg bg-slate-100 px-3 py-1.5 font-bold">✕ Đóng</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto bg-[#F8F9FF] p-6">
+        <canvas id="pm-pdf-canvas" class="mx-auto hidden rounded-xl bg-white shadow-md"></canvas>
+        <img id="pm-img" class="mx-auto hidden max-h-[70vh] rounded-xl shadow" alt="Preview" />
+        <div id="pm-html-doc" class="docx-preview-body mx-auto hidden max-w-3xl rounded-2xl bg-white p-8 text-sm shadow"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PRICES = {
+      A4_BW_SINGLE: { label: "A4 Trắng đen – Một mặt", price: 500, unit: "đ/mặt" },
+      A4_BW_DOUBLE: { label: "A4 Trắng đen – Hai mặt", price: 800, unit: "đ/tờ" },
+      A4_COLOR_SINGLE: { label: "A4 In màu – Một mặt", price: 2000, unit: "đ/mặt" },
+      A4_COLOR_DOUBLE: { label: "A4 In màu – Hai mặt", price: 3500, unit: "đ/tờ" },
+      A5_BW_SINGLE: { label: "A5 Trắng đen – Một mặt", price: 350, unit: "đ/mặt" },
+      A5_BW_DOUBLE: { label: "A5 Trắng đen – Hai mặt", price: 550, unit: "đ/tờ" },
+      A5_COLOR_SINGLE: { label: "A5 In màu – Một mặt", price: 1200, unit: "đ/mặt" },
+      A5_COLOR_DOUBLE: { label: "A5 In màu – Hai mặt", price: 2200, unit: "đ/tờ" },
+      EXTRA_STAPLE: { label: "Ghim tài liệu", price: 2000, unit: "đ/bản" },
+      EXTRA_BINDING: { label: "Đóng gáy lò xo", price: 8000, unit: "đ/bản" },
+      EXTRA_SCAN: { label: "Scan tài liệu", price: 1000, unit: "đ/trang" },
+      EXTRA_LAMINATE: { label: "Ép plastic", price: 5000, unit: "đ/tờ" }
+    };
+
+    // THÔNG TIN VIETQR MB BANK MẶC ĐỊNH TỪ ẢNH CỦA BẠN
+    function getBankConfig() {
+      const def = { bin: "970422", acc: "0368853648", name: "LE PHAM HOANG ANH" };
+      try { return { ...def, ...JSON.parse(localStorage.getItem("pm_bank_cfg") || "{}") }; }
+      catch { return def; }
+    }
+
+    function crc16ccitt(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) { crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1); crc &= 0xFFFF; }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+    function tlv(tag, val) { return tag + String(val.length).padStart(2, "0") + val; }
+    function buildVietQRPayload(bin, acc, amount, memo) {
+      const cleanMemo = (memo || "").replace(/[^a-zA-Z0-9 ]/g, "").slice(0, 25);
+      const bankInfo = tlv("00", bin) + tlv("01", acc);
+      const merch = tlv("00", "A000000727") + tlv("01", bankInfo) + tlv("02", "QRIBFTTA");
+      const raw = tlv("00", "01") + tlv("01", amount > 0 ? "12" : "11") + tlv("38", merch) + tlv("53", "704") +
+        (amount > 0 ? tlv("54", String(Math.round(amount))) : "") + tlv("58", "VN") +
+        (cleanMemo ? tlv("62", tlv("08", cleanMemo)) : "") + "6304";
+      return raw + crc16ccitt(raw);
+    }
+
+    function renderVietQRInto(containerId, amount, memo, size = 185) {
+      const box = document.getElementById(containerId); if (!box) return;
+      const bank = getBankConfig();
+      const imgUrl = `https://img.vietqr.io/image/${bank.bin}-${bank.acc}-compact2.png?amount=${Math.round(amount)}&addInfo=${encodeURIComponent(memo)}&accountName=${encodeURIComponent(bank.name)}`;
+      const fallbackSvg = () => {
+        const payload = buildVietQRPayload(bank.bin, bank.acc, amount, memo);
+        const qr = qrcode(0, "M"); qr.addData(payload); qr.make();
+        return `<div class="inline-block rounded-xl border-2 border-[#5865F2] bg-white p-2">${qr.createSvgTag({ scalable: true, margin: 2 }).replace("<svg ", `<svg width="${size}" height="${size}" `)}</div>`;
+      };
+      box.innerHTML = `<img src="${imgUrl}" alt="VietQR MB Bank" style="max-width:${size + 35}px" class="mx-auto rounded-xl border border-indigo-100 shadow-sm" />`;
+      const imgEl = box.querySelector("img");
+      imgEl.onerror = () => { box.innerHTML = fallbackSvg(); };
+    }
+
+    function toast(msg, type = "ok") {
+      const box = document.getElementById("toast-box"), el = document.createElement("div");
+      el.className = "rounded-2xl border-2 px-4 py-3 text-xs font-bold shadow-xl " + (type === "err" ? "border-rose-400 bg-rose-50 text-rose-800" : "border-[#5865F2] bg-white text-[#20243A]");
+      el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 4200);
+    }
+
+    async function sha256(str) {
+      if (window.crypto?.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join(""); }
+      let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return "fnv_" + (h >>> 0).toString(16);
+    }
+    function getPrices() { try { const s = JSON.parse(localStorage.getItem("pm_prices") || "{}"); const o = {}; for (const k of Object.keys(DEFAULT_PRICES)) o[k] = { ...DEFAULT_PRICES[k], ...(s[k] || {}) }; return o; } catch { return DEFAULT_PRICES; } }
+    function getMaxMB() { return Number(localStorage.getItem("pm_max_mb") || 30); }
+
+    window.addEventListener("scroll", () => {
+      const h = document.getElementById("site-header");
+      h.className = window.scrollY > 18 ? "sticky top-0 z-50 transition-all duration-300 bg-white/95 shadow-sm border-b border-indigo-100 backdrop-blur-md" : "sticky top-0 z-50 transition-all duration-300 bg-[#F8F9FF]/75 backdrop-blur-md";
+    });
+    function toggleMobileMenu() { document.getElementById("mobile-menu").classList.toggle("hidden"); }
+    function showPage(page) {
+      document.querySelectorAll(".page-view").forEach(p => p.classList.add("hidden"));
+      document.getElementById("page-" + page).classList.remove("hidden");
+      document.querySelectorAll(".nav-link").forEach(b => { b.classList.toggle("text-[#5865F2]", b.dataset.page === page); b.classList.toggle("text-[#777B91]", b.dataset.page !== page); });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (page === "order") {
+        document.getElementById("lbl-max-mb").textContent = getMaxMB();
+        if (!document.getElementById("order-success-panel").classList.contains("hidden") && uploadedItems.length === 0) resetOrderPage();
+      }
+      if (page === "pricing") renderPricingTable();
+      if (page === "admin") checkAdminView();
+    }
+
+    // INDEXEDDB
+    const DB_NAME = "printmate_db_v1"; let db = null;
+    function openDB() {
+      if (db) return Promise.resolve(db);
+      return new Promise(res => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => { const d = e.target.result; ["files", "orders", "email_logs", "contacts"].forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: "id" }); }); };
+        req.onsuccess = e => { db = e.target.result; res(db); }; req.onerror = () => res(null);
+      });
+    }
+    async function dbAll(s) { await openDB(); return new Promise(r => { const q = db.transaction(s, "readonly").objectStore(s).getAll(); q.onsuccess = () => r(q.result || []); }); }
+    async function dbGet(s, id) { await openDB(); return new Promise(r => { const q = db.transaction(s, "readonly").objectStore(s).get(id); q.onsuccess = () => r(q.result || null); }); }
+    async function dbPut(s, v) { await openDB(); return new Promise(r => { const tx = db.transaction(s, "readwrite"); tx.objectStore(s).put(v); tx.oncomplete = () => r(); }); }
+    async function dbDel(s, id) { await openDB(); return new Promise(r => { const tx = db.transaction(s, "readwrite"); tx.objectStore(s).delete(id); tx.oncomplete = () => r(); }); }
+
+    // UPLOAD & PHÂN TÍCH
+    const IMAGE_EXTS = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
+    const TEXT_EXTS = ["txt", "md", "csv"];
+    const SUPPORTED_EXTS = ["pdf", "doc", "docx", "ppt", "pptx", ...IMAGE_EXTS, ...TEXT_EXTS];
+    let uploadedItems = [], activeItemId = null, currentCartAmount = 0, selectedPayMethod = "VIETQR";
+
+    window.addEventListener("beforeunload", e => { if (uploadedItems.some(i => i.status === "uploading")) { e.preventDefault(); e.returnValue = ""; } });
+    function handleDragOver(e) { e.preventDefault(); document.getElementById("drop-zone").classList.add("drop-glow"); }
+    function handleDragLeave() { document.getElementById("drop-zone").classList.remove("drop-glow"); }
+    function handleDropFiles(e) { e.preventDefault(); handleDragLeave(); Array.from(e.dataTransfer.files).forEach(f => processUploadFile(f)); }
+    function handleInputFiles(e) { Array.from(e.target.files).forEach(f => processUploadFile(f)); e.target.value = ""; }
+
+    function checkMagicBytes(ext, buf) {
+      const u = new Uint8Array(buf.slice(0, 12));
+      if (ext === "pdf") return String.fromCharCode(...u.slice(0, 4)) === "%PDF";
+      if (ext === "png") return u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47;
+      if (ext === "jpg" || ext === "jpeg") return u[0] === 0xff && u[1] === 0xd8 && u[2] === 0xff;
+      if (ext === "gif") return String.fromCharCode(...u.slice(0, 3)) === "GIF";
+      if (ext === "bmp") return u[0] === 0x42 && u[1] === 0x4d;
+      if (ext === "webp") return String.fromCharCode(...u.slice(0, 4)) === "RIFF" && String.fromCharCode(...u.slice(8, 12)) === "WEBP";
+      if (ext === "docx" || ext === "pptx") return u[0] === 0x50 && u[1] === 0x4b;
+      if (ext === "doc" || ext === "ppt") return u[0] === 0xd0 && u[1] === 0xcf;
+      if (TEXT_EXTS.includes(ext)) return true;
+      return false;
+    }
+
+    function measureHtmlA4Pages(html) {
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;left:-9999px;top:0;width:680px;font-size:14px;line-height:1.55;font-family:Arial,sans-serif;";
+      holder.innerHTML = html; document.body.appendChild(holder);
+      const h = holder.scrollHeight; holder.remove();
+      return Math.max(1, Math.ceil(h / 960));
+    }
+
+    async function processUploadFile(file, replaceId = null) {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "";
+      if (!SUPPORTED_EXTS.includes(ext)) return toast(`Định dạng .${ext} không được hỗ trợ!`, "err");
+      const maxMB = getMaxMB();
+      if (file.size > maxMB * 1024 * 1024) return toast(`File "${file.name}" vượt giới hạn ${maxMB}MB!`, "err");
+      if (!replaceId && uploadedItems.some(i => i.originalName === file.name && i.sizeBytes === file.size)) return toast(`File "${file.name}" đã có trong danh sách!`, "err");
+
+      const localId = replaceId || ("F_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+      const item = { localId, fileObj: file, originalName: file.name, ext, sizeBytes: file.size, pageCount: 0, pageNote: "", previewHtml: "", progress: 20, status: "uploading", errorMsg: "", paperSize: "A4", colorMode: "BW", printSide: "DOUBLE", copies: 1, pageRange: "all", slidesPerPage: 1, extras: [], arrayBuffer: null };
+      if (replaceId) uploadedItems = uploadedItems.map(x => x.localId === replaceId ? item : x);
+      else uploadedItems.push(item);
+      activeItemId = localId; renderFilesGrid();
+
+      try {
+        const buf = await file.arrayBuffer();
+        item.progress = 55; renderFilesGrid();
+        if (!checkMagicBytes(ext, buf)) throw new Error(`File .${ext} bị lỗi hoặc giả mạo định dạng.`);
+
+        let pageCount = 0, pageNote = "", previewHtml = "";
+        if (IMAGE_EXTS.includes(ext)) { pageCount = 1; pageNote = "Ảnh đơn = 1 trang in"; }
+        else if (ext === "pdf") {
+          const pdfDoc = await PDFLib.PDFDocument.load(buf);
+          pageCount = pdfDoc.getPageCount(); if (pageCount < 1) throw new Error("PDF không có trang nào.");
+          pageNote = "Đếm trực tiếp từ cấu trúc PDF";
+        } else if (ext === "docx") {
+          const backendUrl = (localStorage.getItem("pm_backend_url") || "").trim().replace(/\/$/, "");
+          if (backendUrl) {
+            const fd = new FormData(); fd.append("file", file);
+            const res = await fetch(backendUrl + "/api/upload", { method: "POST", body: fd });
+            const data = await res.json(); if (!res.ok) throw new Error(data.error || "Server lỗi.");
+            pageCount = data.pageCount; pageNote = "Chuyển đổi PDF server";
+          } else {
+            const zip = await JSZip.loadAsync(buf);
+            const mam = await mammoth.convertToHtml({ arrayBuffer: buf });
+            previewHtml = mam.value || "<p>(Tài liệu trống)</p>";
+            const appXml = zip.file("docProps/app.xml");
+            if (appXml) { const m = (await appXml.async("string")).match(/<Pages>(\d+)<\/Pages>/); if (m && parseInt(m[1], 10) >= 1) { pageCount = parseInt(m[1], 10); pageNote = "Theo thông số Word (.docx)"; } }
+            if (!pageCount) {
+              const docXml = zip.file("word/document.xml");
+              if (docXml) { const brks = ((await docXml.async("string")).match(/<w:lastRenderedPageBreak\/>|<w:br[^>]*w:type="page"/g) || []).length; if (brks > 0) { pageCount = brks + 1; pageNote = "Theo ngắt trang Word"; } }
+            }
+            if (!pageCount) { pageCount = measureHtmlA4Pages(previewHtml); pageNote = "Đo theo khổ A4 trình duyệt"; }
+          }
+        } else if (ext === "pptx") {
+          const zip = await JSZip.loadAsync(buf);
+          const slideFiles = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+          if (!slideFiles.length) throw new Error("Không tìm thấy slide trong PPTX.");
+          pageCount = slideFiles.length; pageNote = `Đếm chính xác ${pageCount} slide PPTX`;
+          const sp = [];
+          for (let i = 0; i < slideFiles.length; i++) {
+            const xml = await zip.file(slideFiles[i]).async("string"), doc = new DOMParser().parseFromString(xml, "text/xml");
+            const texts = Array.from(doc.getElementsByTagName("a:t")).map(n => n.textContent).join(" ");
+            sp.push(`<div style="border:1px solid #C4B5FD;border-radius:12px;padding:12px;margin-bottom:10px;background:#F8F9FF;"><strong>Slide ${i + 1}:</strong><p style="margin-top:4px;">${texts || "(Slide đồ họa)"}</p></div>`);
+          }
+          previewHtml = sp.join("");
+        } else if (TEXT_EXTS.includes(ext)) {
+          const txt = (await file.text()).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          previewHtml = `<pre style="white-space:pre-wrap;font-family:inherit;">${txt}</pre>`;
+          pageCount = measureHtmlA4Pages(previewHtml); pageNote = "Đo văn bản khổ A4";
+        } else {
+          const backendUrl = (localStorage.getItem("pm_backend_url") || "").trim().replace(/\/$/, "");
+          if (!backendUrl) throw new Error(`Định dạng cũ .${ext} cần Backend LibreOffice hoặc lưu thành .${ext}x / .pdf.`);
+          const fd = new FormData(); fd.append("file", file);
+          const res = await fetch(backendUrl + "/api/upload", { method: "POST", body: fd });
+          const data = await res.json(); if (!res.ok) throw new Error(data.error || "Lỗi server");
+          pageCount = data.pageCount; pageNote = "Chuyển đổi LibreOffice";
+        }
+
+        item.progress = 100; item.pageCount = pageCount; item.pageNote = pageNote; item.previewHtml = previewHtml; item.status = "ready"; item.arrayBuffer = buf;
+        await dbPut("files", { id: localId, originalName: file.name, ext, mimeType: file.type, sizeBytes: file.size, pageCount, blob: new Blob([buf], { type: file.type }), expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(), createdAt: new Date().toISOString() });
+        toast(`DOCUMENT READY! ${file.name} (${pageCount} trang)`);
+      } catch (err) { item.status = "error"; item.errorMsg = err.message || "Lỗi phân tích."; toast(item.errorMsg, "err"); }
+      renderFilesGrid(); renderOrderWorkspace();
+    }
+
+    function renderFilesGrid() {
+      document.getElementById("files-grid").innerHTML = uploadedItems.map(it => {
+        const icon = it.ext === "pdf" ? "📕" : ["doc","docx"].includes(it.ext) ? "📘" : ["ppt","pptx"].includes(it.ext) ? "📙" : TEXT_EXTS.includes(it.ext) ? "📝" : "🖼️";
+        return `
+          <div onclick="selectActiveFile('${it.localId}')" class="cursor-pointer rounded-2xl border-2 ${it.localId === activeItemId ? "border-[#5865F2] shadow-md" : "border-indigo-100"} bg-white p-4 transition hover:-translate-y-0.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2"><span class="text-2xl">${icon}</span><div><div class="text-sm font-extrabold text-[#20243A] line-clamp-1">${it.originalName}</div><div class="text-[11px] text-[#777B91]">${(it.sizeBytes/1024/1024).toFixed(2)} MB • ${it.ext.toUpperCase()}</div></div></div>
+              <div class="flex gap-1 text-xs">
+                <label onclick="event.stopPropagation()" class="cursor-pointer text-[#5865F2] px-1 font-bold">🔄<input type="file" class="hidden" onchange="replaceFile(event,'${it.localId}')"/></label>
+                <button onclick="event.stopPropagation();removeUploaded('${it.localId}')" class="text-rose-500 px-1 font-bold">🗑</button>
+              </div>
+            </div>
+            ${it.status === "uploading" ? `<div class="mt-3 relative overflow-hidden rounded-lg bg-indigo-50 p-2 text-xs font-bold text-[#5865F2]"><div class="scan-beam absolute left-0 right-0 h-0.5 bg-[#5865F2]"></div>PRINTMATE IS READING YOUR FILE... ${it.progress}%</div>` : ""}
+            ${it.status === "ready" ? `<div class="mt-3 flex items-center justify-between text-xs"><span class="rounded-full bg-[#A7F3D0]/60 px-2.5 py-0.5 font-extrabold text-emerald-900">✓ READY • ${it.pageCount} trang</span><button onclick="event.stopPropagation();openPreviewModal('${it.localId}')" class="font-bold text-[#5865F2] underline">👁 Xem trước</button></div>` : ""}
+            ${it.status === "error" ? `<div class="mt-2 text-xs font-bold text-rose-600">${it.errorMsg} <button onclick="event.stopPropagation();retryUpload('${it.localId}')" class="underline ml-1 text-[#5865F2]">Thử lại</button></div>` : ""}
+          </div>`;
+      }).join("");
+    }
+    function selectActiveFile(id) { activeItemId = id; renderFilesGrid(); renderOrderWorkspace(); }
+    function removeUploaded(id) { uploadedItems = uploadedItems.filter(x => x.localId !== id); if (activeItemId === id) activeItemId = uploadedItems[0]?.localId || null; renderFilesGrid(); renderOrderWorkspace(); }
+    function retryUpload(id) { const f = uploadedItems.find(x => x.localId === id); if (f?.fileObj) processUploadFile(f.fileObj, id); }
+    function replaceFile(e, id) { const f = e.target.files[0]; if (f) processUploadFile(f, id); }
+
+    // TÍNH TOÁN & VIETQR THANH TOÁN
+    function parsePageRange(rangeStr, totalPages) {
+      const clean = (rangeStr || "").trim().toLowerCase();
+      if (!clean || clean === "all" || clean === "toàn bộ") return { count: totalPages };
+      const set = new Set();
+      for (const part of clean.split(",").map(s => s.trim()).filter(Boolean)) {
+        if (part.includes("-")) {
+          const [a, b] = part.split("-").map(Number);
+          if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b > totalPages || a > b) return { count: 0, error: `Khoảng trang không hợp lệ: ${part} (tài liệu có ${totalPages} trang)` };
+          for (let i = a; i <= b; i++) set.add(i);
+        } else {
+          const n = Number(part);
+          if (!Number.isInteger(n) || n < 1 || n > totalPages) return { count: 0, error: `Trang không hợp lệ: ${part} (tài liệu có ${totalPages} trang)` };
+          set.add(n);
+        }
+      }
+      if (!set.size) return { count: 0, error: "Chưa chọn trang nào." };
+      return { count: set.size };
+    }
+
+    function calcItemPrice(it, pricesObj) {
+      const parsed = parsePageRange(it.pageRange, it.pageCount); if (parsed.error) return { error: parsed.error };
+      const copies = Math.min(100, Math.max(1, Math.round(it.copies || 1)));
+      const effectivePages = ["ppt", "pptx"].includes(it.ext) ? Math.ceil(parsed.count / (it.slidesPerPage || 1)) : parsed.count;
+      const printFaces = effectivePages * copies;
+      const sheets = it.printSide === "DOUBLE" ? Math.ceil(effectivePages / 2) * copies : printFaces;
+      const sheetsSaved = it.printSide === "DOUBLE" ? Math.max(0, printFaces - sheets) : 0;
+      const unitPrice = pricesObj[`${it.paperSize}_${it.colorMode}_${it.printSide}`]?.price ?? 500;
+      const printCost = it.printSide === "DOUBLE" ? sheets * unitPrice : printFaces * unitPrice;
+      let extrasCost = 0;
+      for (const ex of it.extras) {
+        if (ex === "STAPLE") extrasCost += (pricesObj.EXTRA_STAPLE?.price ?? 2000) * copies;
+        if (ex === "BINDING") extrasCost += (pricesObj.EXTRA_BINDING?.price ?? 8000) * copies;
+        if (ex === "SCAN") extrasCost += (pricesObj.EXTRA_SCAN?.price ?? 1000) * effectivePages;
+        if (ex === "LAMINATE") extrasCost += (pricesObj.EXTRA_LAMINATE?.price ?? 5000) * sheets;
+      }
+      return { selectedPages: effectivePages, copies, printFaces, sheets, sheetsSaved, unitPrice, printCost, extrasCost, subtotal: printCost + extrasCost };
+    }
+
+    function setOpt(k, v) { const it = uploadedItems.find(x => x.localId === activeItemId); if (it) { it[k] = v; renderOrderWorkspace(); } }
+    function toggleExtra(ex) { const it = uploadedItems.find(x => x.localId === activeItemId); if (it) { it.extras = it.extras.includes(ex) ? it.extras.filter(x => x !== ex) : [...it.extras, ex]; renderOrderWorkspace(); } }
+
+    function setPaymentMethod(m) {
+      selectedPayMethod = m;
+      document.getElementById("pm-btn-qr").className = "rounded-xl border-2 py-2 " + (m === "VIETQR" ? "border-[#5865F2] bg-white font-extrabold text-[#5865F2]" : "border-slate-200 bg-white font-bold text-[#777B91]");
+      document.getElementById("pm-btn-cod").className = "rounded-xl border-2 py-2 " + (m === "COD" ? "border-[#5865F2] bg-white font-extrabold text-[#5865F2]" : "border-slate-200 bg-white font-bold text-[#777B91]");
+      document.getElementById("checkout-qr-box").classList.toggle("hidden", m !== "VIETQR");
+      if (m === "VIETQR") renderCheckoutQR();
+    }
+
+    function getCheckoutMemo() {
+      const phone = (document.getElementById("co-phone")?.value || "").replace(/\D/g, "");
+      return phone ? `PRINTMATE ${phone}` : "PRINTMATE";
+    }
+
+    function renderCheckoutQR() {
+      if (selectedPayMethod !== "VIETQR") return;
+      const bank = getBankConfig(), memo = getCheckoutMemo();
+      document.getElementById("qr-acc-lbl").textContent = bank.acc;
+      document.getElementById("qr-amt-lbl").textContent = currentCartAmount.toLocaleString("vi-VN") + "đ";
+      document.getElementById("qr-memo-lbl").textContent = memo;
+      renderVietQRInto("checkout-qr-render", currentCartAmount, memo, 175);
+    }
+
+    function copyBankAcc() { navigator.clipboard.writeText(getBankConfig().acc); toast("Đã sao chép STK: " + getBankConfig().acc); }
+    function copyQRCurrentMemo() { const m = getCheckoutMemo(); navigator.clipboard.writeText(m); toast("Đã sao chép nội dung CK: " + m); }
+    function downloadCheckoutQR() {
+      const bank = getBankConfig(), memo = getCheckoutMemo();
+      const payload = buildVietQRPayload(bank.bin, bank.acc, currentCartAmount, memo);
+      const qr = qrcode(0, "M"); qr.addData(payload); qr.make();
+      const cnt = qr.getModuleCount(), sc = 8, pd = 24, c = document.createElement("canvas");
+      c.width = cnt * sc + pd * 2; c.height = cnt * sc + pd * 2 + 36; const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = "#20243A";
+      for (let r = 0; r < cnt; r++) for (let col = 0; col < cnt; col++) if (qr.isDark(r, col)) ctx.fillRect(pd + col * sc, pd + r * sc, sc, sc);
+      ctx.fillStyle = "#5865F2"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center";
+      ctx.fillText(`MB ${bank.acc} - ${currentCartAmount.toLocaleString("vi-VN")}d`, c.width / 2, c.height - 12);
+      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "PRINTMATE-VietQR.png"; a.click();
+    }
+
+    function renderOrderWorkspace() {
+      const readyList = uploadedItems.filter(x => x.status === "ready"), ws = document.getElementById("order-workspace");
+      if (!readyList.length) { ws.classList.add("hidden"); return; }
+      ws.classList.remove("hidden");
+      const it = readyList.find(x => x.localId === activeItemId) || readyList[0]; activeItemId = it.localId;
+
+      document.getElementById("analysis-card").innerHTML = `<div class="font-black text-[#5865F2]">DOCUMENT ANALYSIS COMPLETED!</div><div class="grid sm:grid-cols-2 gap-1 pt-1"><div><strong>Tên file:</strong> ${it.originalName}</div><div><strong>Tổng số trang:</strong> ${it.pageCount} <span class="text-[#777B91]">(${it.pageNote})</span></div><div><strong>Khổ giấy:</strong> ${it.paperSize} • <strong>Định dạng:</strong> ${it.ext.toUpperCase()}</div><div><strong>Dung lượng:</strong> ${(it.sizeBytes/1024/1024).toFixed(2)} MB • <span class="text-emerald-700 font-bold">Đã phân tích</span></div></div>`;
+      ["A4","A5"].forEach(s => document.getElementById("opt-size-"+s).className = "flex-1 rounded-xl border-2 py-2.5 " + (it.paperSize===s ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200"));
+      ["BW","COLOR"].forEach(c => document.getElementById("opt-color-"+c).className = "flex-1 rounded-xl border-2 py-2.5 " + (it.colorMode===c ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200"));
+      ["SINGLE","DOUBLE"].forEach(d => document.getElementById("opt-side-"+d).className = "flex-1 rounded-xl border-2 py-2.5 " + (it.printSide===d ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200"));
+      document.getElementById("opt-copies").value = it.copies; document.getElementById("opt-range").value = it.pageRange;
+      document.getElementById("slides-per-sheet-wrap").classList.toggle("hidden", !["ppt","pptx"].includes(it.ext));
+      [1,2,4,6].forEach(n => document.getElementById("opt-spp-"+n).className = "rounded-xl border-2 px-4 py-2 " + (it.slidesPerPage===n ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200"));
+      ["STAPLE","BINDING","SCAN","LAMINATE"].forEach(ex => document.getElementById("ext-"+ex).className = "rounded-xl border-2 px-3.5 py-2 " + (it.extras.includes(ex) ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200"));
+
+      const pricesObj = getPrices(), c = calcItemPrice(it, pricesObj), errEl = document.getElementById("range-error-msg");
+      if (c.error) { errEl.textContent = c.error; errEl.classList.remove("hidden"); document.getElementById("invoice-box").innerHTML = `<div class="text-rose-600 font-bold">${c.error}</div>`; }
+      else {
+        errEl.classList.add("hidden");
+        document.getElementById("invoice-box").innerHTML = `<h3 class="font-black text-[#5865F2]">🧾 HÓA ĐƠN TÀI LIỆU ĐANG CHỌN</h3><div class="flex justify-between text-xs"><span>Tài liệu:</span><strong>${it.originalName}</strong></div><div class="flex justify-between text-xs"><span>Số trang in:</span><strong>${c.selectedPages} tr × ${c.copies} bản = ${c.printFaces} mặt</strong></div><div class="flex justify-between text-xs"><span>Số tờ giấy:</span><strong>${c.sheets} tờ</strong></div><div class="flex justify-between text-xs"><span>Đơn giá:</span><strong>${c.unitPrice.toLocaleString("vi-VN")}đ</strong></div><div class="flex justify-between text-xs"><span>Tiền in + Phụ phí:</span><strong>${c.printCost.toLocaleString("vi-VN")}đ + ${c.extrasCost.toLocaleString("vi-VN")}đ</strong></div><div class="border-t pt-2 flex justify-between text-base font-black text-[#5865F2]"><span>TẠM TÍNH:</span><span>${c.subtotal.toLocaleString("vi-VN")} VNĐ</span></div>`;
+      }
+      let totalSheets = 0, totalCopies = 0, totalAmount = 0, totalSaved = 0;
+      readyList.forEach(r => { const rc = calcItemPrice(r, pricesObj); if (!rc.error) { totalSheets += rc.sheets; totalCopies += rc.copies; totalAmount += rc.subtotal; totalSaved += rc.sheetsSaved; } });
+      currentCartAmount = totalAmount;
+      document.getElementById("cart-sheets").textContent = totalSheets; document.getElementById("cart-copies").textContent = totalCopies;
+      document.getElementById("cart-total-amount").textContent = totalAmount.toLocaleString("vi-VN") + " VNĐ";
+      document.getElementById("print-green-msg").textContent = totalSaved > 0 ? `Bạn tiết kiệm được ${totalSaved} tờ giấy nhờ in hai mặt!` : `Gợi ý: Chuyển sang in hai mặt để giảm lượng giấy tiêu thụ.`;
+      renderCheckoutQR();
+    }
+
+    // PREVIEW MODAL
+    let pmPdfDoc = null, pmPage = 1, pmScale = 1.15, pmItem = null;
+    async function openPreviewModal(id) {
+      const it = uploadedItems.find(x => x.localId === id); if (!it) return;
+      pmItem = it; pmPage = 1; pmScale = 1.15; document.getElementById("pm-title").textContent = it.originalName;
+      const canvas = document.getElementById("pm-pdf-canvas"), img = document.getElementById("pm-img"), hdoc = document.getElementById("pm-html-doc"), ctrls = document.getElementById("pm-pdf-controls");
+      canvas.classList.add("hidden"); img.classList.add("hidden"); hdoc.classList.add("hidden");
+      if (it.ext === "pdf") {
+        canvas.classList.remove("hidden"); ctrls.classList.remove("hidden");
+        const isFile = location.protocol === "file:";
+        if (!isFile) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        pmPdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(it.arrayBuffer.slice(0)), disableWorker: isFile }).promise;
+        await renderPreviewPage();
+      } else if (IMAGE_EXTS.includes(it.ext)) { img.classList.remove("hidden"); ctrls.classList.add("hidden"); img.src = URL.createObjectURL(new Blob([it.arrayBuffer], { type: it.fileObj?.type || "image/jpeg" })); }
+      else { hdoc.classList.remove("hidden"); ctrls.classList.add("hidden"); hdoc.innerHTML = it.previewHtml || "<p>Không có nội dung.</p>"; }
+      document.getElementById("preview-modal").classList.remove("hidden"); document.getElementById("preview-modal").classList.add("flex");
+    }
+    async function renderPreviewPage() { if (!pmPdfDoc) return; const page = await pmPdfDoc.getPage(pmPage), vp = page.getViewport({ scale: pmScale }), c = document.getElementById("pm-pdf-canvas"); c.width = vp.width; c.height = vp.height; await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; document.getElementById("pm-page-ind").textContent = `Trang ${pmPage} / ${pmPdfDoc.numPages}`; }
+    function zoomPreview(d) { pmScale = Math.min(2.4, Math.max(0.5, pmScale + d)); renderPreviewPage(); }
+    function navPreview(d) { if (!pmPdfDoc) return; pmPage = Math.min(pmPdfDoc.numPages, Math.max(1, pmPage + d)); renderPreviewPage(); }
+    function addCurrentPreviewPage() { if (!pmItem) return; const cur = pmItem.pageRange.trim().toLowerCase() === "all" ? "" : pmItem.pageRange.trim(); pmItem.pageRange = cur ? `${cur}, ${pmPage}` : String(pmPage); renderOrderWorkspace(); toast(`Đã thêm trang ${pmPage}!`); }
+    function closePreviewModal() { document.getElementById("preview-modal").classList.add("hidden"); document.getElementById("preview-modal").classList.remove("flex"); }
+
+    // EMAIL & ĐẶT HÀNG
+    async function deliverOrderEmail(order, emailType, targetEmail, subject, htmlBody, textBody, existingLogId = null) {
+      const cfg = JSON.parse(localStorage.getItem("pm_email_cfg") || "{}");
+      let status = "FAILED", errorMessage = "";
+      try {
+        if (cfg.backendUrl) {
+          const r = await fetch(cfg.backendUrl.replace(/\/$/, "") + "/api/send-email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: targetEmail, subject, html: htmlBody }) });
+          if (!r.ok) throw new Error("Backend lỗi"); status = "SENT";
+        } else if (cfg.ejsSvc && cfg.ejsTpl && cfg.ejsPub) {
+          const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service_id: cfg.ejsSvc, template_id: cfg.ejsTpl, user_id: cfg.ejsPub, template_params: { to_email: targetEmail, subject, order_code: order.orderCode, customer_name: order.customerName, message_body: textBody } }) });
+          if (!r.ok) throw new Error("EmailJS lỗi: " + (await r.text())); status = "SENT";
+        } else throw new Error("Chưa cấu hình EmailJS trong Admin.");
+      } catch (err) { errorMessage = err.message; }
+      await dbPut("email_logs", { id: existingLogId || ("EM-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5)), orderId: order.id, orderCode: order.orderCode, recipient: targetEmail, emailType, subject, htmlBody, textBody, status, errorMessage, sentAt: status === "SENT" ? new Date().toISOString() : null, createdAt: new Date().toISOString() });
+      return { status, errorMessage };
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const readyList = uploadedItems.filter(x => x.status === "ready");
+      if (!readyList.length) return toast("Vui lòng tải lên ít nhất 1 tài liệu!", "err");
+      const pricesObj = getPrices(), itemsData = [];
+      let totalSheets = 0, totalCopies = 0, totalAmount = 0, sheetsSaved = 0;
+      for (const r of readyList) {
+        const c = calcItemPrice(r, pricesObj); if (c.error) return toast(c.error, "err");
+        totalSheets += c.sheets; totalCopies += c.copies; totalAmount += c.subtotal; sheetsSaved += c.sheetsSaved;
+        itemsData.push({ fileId: r.localId, fileName: r.originalName, pageCount: r.pageCount, paperSize: r.paperSize, colorMode: r.colorMode, printSide: r.printSide, copies: c.copies, pageRange: r.pageRange, selectedPages: c.selectedPages, sheets: c.sheets, unitPrice: c.unitPrice, extras: r.extras, subtotal: c.subtotal });
+      }
+      const existing = await dbAll("orders"), orderCode = "PM-2026-" + String(existing.length + 1).padStart(4, "0");
+      const order = {
+        id: "ORD-" + Date.now(), orderCode, customerName: document.getElementById("co-name").value.trim(),
+        phone: document.getElementById("co-phone").value.trim(), email: document.getElementById("co-email").value.trim(),
+        className: document.getElementById("co-class").value.trim(), deliveryMethod: document.getElementById("co-delivery").value,
+        deliveryLocation: document.getElementById("co-location").value.trim(), notes: document.getElementById("co-notes").value.trim(),
+        paymentMethod: selectedPayMethod, paymentStatus: "Chưa thanh toán",
+        items: itemsData, totalSheets, totalCopies, totalAmount, sheetsSaved, status: "Chờ xác nhận",
+        history: [{ status: "Chờ xác nhận", at: new Date().toISOString() }], createdAt: new Date().toISOString()
+      };
+      await dbPut("orders", order);
+
+      const memoOrder = `PRINTMATE ${orderCode.replace(/-/g, "")}`;
+      const payLabel = selectedPayMethod === "VIETQR" ? `Chuyển khoản VietQR MB Bank (ND: ${memoOrder})` : "Tiền mặt khi nhận hàng (COD)";
+      const summaryTxt = `PRINTMATE - ĐƠN HÀNG MỚI #${order.orderCode}\nKhách: ${order.customerName} (${order.phone} - Lớp ${order.className})\nThanh toán: ${payLabel}\nNhận hàng: ${order.deliveryMethod} – ${order.deliveryLocation}\n\nTÀI LIỆU:\n` +
+        itemsData.map(x => `- ${x.fileName}: ${x.selectedPages} tr, ${x.copies} bản (${x.sheets} tờ) => ${x.subtotal.toLocaleString("vi-VN")}đ`).join("\n") +
+        `\n\nTỔNG THANH TOÁN: ${totalAmount.toLocaleString("vi-VN")} VNĐ`;
+
+      const admRes = await deliverOrderEmail(order, "ADMIN", "lephamhoanganh1234887@gmail.com", `[PRINTMATE] – ĐƠN HÀNG MỚI #${order.orderCode}`, `<pre>${summaryTxt}</pre>`, summaryTxt);
+      if (order.email) await deliverOrderEmail(order, "CUSTOMER", order.email, `[PRINTMATE] Xác nhận đơn #${order.orderCode}`, `<pre>${summaryTxt}</pre>`, summaryTxt);
+
+      document.getElementById("order-workspace").classList.add("hidden"); document.getElementById("files-grid").classList.add("hidden"); document.getElementById("drop-zone").classList.add("hidden");
+      document.getElementById("order-success-panel").classList.remove("hidden");
+      document.getElementById("os-code").textContent = order.orderCode;
+      document.getElementById("os-summary").textContent = `Tổng thanh toán: ${totalAmount.toLocaleString("vi-VN")} VNĐ (${totalSheets} tờ) • ${payLabel}`;
+
+      const qrPanel = document.getElementById("os-vietqr-panel");
+      if (selectedPayMethod === "VIETQR") {
+        const bank = getBankConfig();
+        qrPanel.classList.remove("hidden");
+        document.getElementById("os-qr-acc").textContent = bank.acc;
+        document.getElementById("os-qr-owner").textContent = bank.name;
+        document.getElementById("os-qr-memo").textContent = memoOrder;
+        renderVietQRInto("os-qr-render", totalAmount, memoOrder, 210);
+      } else qrPanel.classList.add("hidden");
+
+      const stEl = document.getElementById("os-email-status");
+      if (admRes.status === "SENT") { stEl.className = "rounded-xl p-3 text-xs font-bold bg-[#A7F3D0]/60 text-emerald-900"; stEl.textContent = "✅ Đã gửi email báo đơn về lephamhoanganh1234887@gmail.com!"; }
+      else { stEl.className = "rounded-xl p-3 text-xs font-bold bg-[#FDE68A] text-[#20243A]"; stEl.textContent = `⚠️ Đơn đã lưu Database, nhưng email chưa gửi được (${admRes.errorMessage}).`; }
+      toast(`Đặt đơn #${order.orderCode} thành công!`);
+    }
+
+    function resetOrderPage() { uploadedItems = []; activeItemId = null; document.getElementById("drop-zone").classList.remove("hidden"); document.getElementById("files-grid").classList.remove("hidden"); document.getElementById("order-success-panel").classList.add("hidden"); renderFilesGrid(); renderOrderWorkspace(); }
+
+    function renderPricingTable() { const p = getPrices(); document.getElementById("public-pricing-tbody").innerHTML = Object.keys(p).map(k => `<tr class="border-t border-indigo-50"><td class="p-4 font-bold">${p[k].label}</td><td class="p-4 text-right font-black text-[#5865F2]">${p[k].price.toLocaleString("vi-VN")} ${p[k].unit}</td></tr>`).join(""); }
+    function openTrackWithCode(c) { showPage("track"); document.getElementById("track-code-input").value = c; lookupOrder(); }
+    async function lookupOrder(e) {
+      if (e) e.preventDefault();
+      const code = document.getElementById("track-code-input").value.trim().toUpperCase(), order = (await dbAll("orders")).find(o => o.orderCode === code), box = document.getElementById("track-result");
+      if (!order) { box.innerHTML = `<div class="rounded-2xl bg-rose-50 p-4 text-center text-sm font-bold text-rose-700">Không tìm thấy mã đơn #${code}</div>`; return; }
+      const stages = ["Chờ xác nhận", "Đã xác nhận", "Đang in", "Đã hoàn thành", "Đang giao", "Đã nhận hàng"];
+      box.innerHTML = `<div class="neo-card rounded-3xl p-6 space-y-5"><div class="flex justify-between items-center"><div><div class="text-xs text-[#777B91]">Mã đơn</div><div class="text-2xl font-black text-[#5865F2]">#${order.orderCode}</div></div><span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-[#5865F2]">${order.status}</span></div><div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-[11px] font-bold">${stages.map(s => `<div class="rounded-xl p-2 border-2 ${order.status === s ? "border-[#5865F2] bg-indigo-50 text-[#5865F2]" : "border-slate-200 text-slate-400"}">${s}</div>`).join("")}</div><div class="text-xs space-y-1"><div><strong>Khách hàng:</strong> ${order.customerName} (${order.className}) • <strong>Tổng:</strong> ${order.totalAmount.toLocaleString("vi-VN")} VNĐ (${order.totalSheets} tờ)</div><div><strong>Thanh toán:</strong> ${order.paymentMethod || "COD"} – <strong class="${order.paymentStatus === "Đã thanh toán" ? "text-emerald-600" : "text-amber-600"}">${order.paymentStatus || "Chưa thanh toán"}</strong></div></div></div>`;
+    }
+    async function submitContact(e) { e.preventDefault(); await dbPut("contacts", { id: "CT-" + Date.now(), name: document.getElementById("ct-name").value, email: document.getElementById("ct-email").value, phone: document.getElementById("ct-phone").value, message: document.getElementById("ct-msg").value, createdAt: new Date().toISOString() }); e.target.reset(); toast("Đã gửi tin nhắn liên hệ!"); }
+
+    // ADMIN
+    function checkAdminView() { const ok = sessionStorage.getItem("pm_adm_ok") === "1"; document.getElementById("admin-login-box").classList.toggle("hidden", ok); document.getElementById("admin-dashboard").classList.toggle("hidden", !ok); if (ok) renderAdmin(); }
+    async function loginAdmin() {
+      const email = document.getElementById("adm-email").value.trim(), pass = document.getElementById("adm-pass").value;
+      if (email !== "lephamhoanganh1234887@gmail.com") return toast("Sai email quản trị!", "err");
+      const def = await sha256("pm_salt_PrintMate@2026"), saved = localStorage.getItem("pm_adm_hash") || def;
+      if ((await sha256("pm_salt_" + pass)) !== saved) return toast("Sai mật khẩu!", "err");
+      localStorage.setItem("pm_adm_hash", saved); sessionStorage.setItem("pm_adm_ok", "1"); checkAdminView(); toast("Đăng nhập Admin thành công!");
+    }
+    function logoutAdmin() { sessionStorage.removeItem("pm_adm_ok"); checkAdminView(); }
+    function switchAdmTab(tab, btn) { document.querySelectorAll(".adm-panel").forEach(p => p.classList.add("hidden")); document.getElementById("admp-" + tab).classList.remove("hidden"); document.querySelectorAll(".adm-tab").forEach(b => b.className = "adm-tab rounded-xl bg-white border px-4 py-2 text-xs font-bold"); btn.className = "adm-tab grad-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white"; if (tab === "revenue") renderRevenueChart("day"); }
+
+    let revChartObj = null;
+    async function renderAdmin() {
+      const [orders, logs, contacts] = await Promise.all([dbAll("orders"), dbAll("email_logs"), dbAll("contacts")]);
+      const validOrders = orders.filter(o => o.status !== "Đã hủy");
+      document.getElementById("ak-orders").textContent = orders.length;
+      document.getElementById("ak-rev").textContent = validOrders.reduce((s, o) => s + o.totalAmount, 0).toLocaleString("vi-VN") + "đ";
+      document.getElementById("ak-pages").textContent = validOrders.reduce((s, o) => s + o.items.reduce((a, b) => a + b.selectedPages * b.copies, 0), 0);
+      document.getElementById("ak-sheets").textContent = validOrders.reduce((s, o) => s + o.totalSheets, 0);
+      document.getElementById("ak-pending").textContent = orders.filter(o => o.status === "Chờ xác nhận").length;
+      const svcMap = {}; validOrders.forEach(o => o.items.forEach(it => { const k = it.colorMode === "COLOR" ? "In màu" : "In trắng đen"; svcMap[k] = (svcMap[k] || 0) + 1; }));
+      document.getElementById("ak-topsvc").textContent = Object.entries(svcMap).sort((a, b) => b[1] - a[1])[0]?.[0] || "-";
+
+      const fVal = document.getElementById("adm-order-filter").value, filtered = orders.filter(o => fVal === "ALL" || o.status === fVal).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const allSt = ["Chờ xác nhận", "Đã xác nhận", "Đang in", "Đã hoàn thành", "Đang giao", "Đã nhận hàng", "Đã hủy"];
+      document.getElementById("adm-orders-tbody").innerHTML = filtered.map(o => `
+        <tr class="border-b">
+          <td class="p-2 font-bold text-[#5865F2]">#${o.orderCode}</td>
+          <td class="p-2">${o.customerName} (${o.className})<br/>${o.phone}</td>
+          <td class="p-2 space-y-1">${o.items.map(it => `<div><button onclick="downloadStoredFile('${it.fileId}')" class="text-[#5865F2] underline font-bold">📥 ${it.fileName}</button> (${it.sheets} tờ)</div>`).join("")}</td>
+          <td class="p-2"><strong>${o.totalAmount.toLocaleString("vi-VN")}đ</strong><br/><span class="text-[11px] text-[#777B91]">${o.paymentMethod || "COD"}</span> • <button onclick="toggleOrderPaid('${o.id}')" class="underline font-bold ${o.paymentStatus === "Đã thanh toán" ? "text-emerald-600" : "text-amber-600"}">${o.paymentStatus || "Chưa thanh toán"}</button></td>
+          <td class="p-2"><select onchange="updateOrderStatus('${o.id}', this.value)" class="rounded border p-1">${allSt.map(s => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+        </tr>`).join("") || `<tr><td colspan="5" class="p-6 text-center text-[#777B91]">Chưa có đơn hàng.</td></tr>`;
+
+      document.getElementById("adm-max-mb").value = getMaxMB();
+      const prices = getPrices();
+      document.getElementById("adm-prices-list").innerHTML = Object.keys(prices).map(k => `<div class="flex justify-between items-center border-b py-1.5"><span>${prices[k].label} (${prices[k].unit})</span><input type="number" value="${prices[k].price}" onchange="updatePriceKey('${k}', this.value)" class="w-28 rounded-lg border px-2 py-1 text-right font-bold"/></div>`).join("");
+
+      const cfg = JSON.parse(localStorage.getItem("pm_email_cfg") || "{}"), bank = getBankConfig();
+      document.getElementById("cfg-ejs-svc").value = cfg.ejsSvc || ""; document.getElementById("cfg-ejs-tpl").value = cfg.ejsTpl || "";
+      document.getElementById("cfg-ejs-pub").value = cfg.ejsPub || ""; document.getElementById("cfg-backend-url").value = cfg.backendUrl || "";
+      document.getElementById("cfg-bank-bin").value = bank.bin; document.getElementById("cfg-bank-acc").value = bank.acc; document.getElementById("cfg-bank-name").value = bank.name;
+
+      document.getElementById("adm-emaillogs-list").innerHTML = logs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(l => `
+        <div class="flex justify-between items-center rounded-xl border p-2.5">
+          <div><strong>#${l.orderCode}</strong> → ${l.recipient} <span class="font-bold ${l.status === "SENT" ? "text-emerald-600" : "text-rose-600"}">(${l.status})</span><div class="text-[11px] text-[#777B91]">${l.errorMessage || ""}</div></div>
+          ${l.status === "FAILED" ? `<button onclick="retryEmailLog('${l.id}')" class="rounded-lg bg-amber-400 px-3 py-1 font-bold text-[#20243A]">Gửi lại</button>` : ""}
+        </div>`).join("") || `<div class="text-[#777B91]">Chưa có nhật ký email.</div>`;
+
+      document.getElementById("adm-customers-list").innerHTML = orders.map(o => `<div class="rounded-xl border p-2.5"><strong>${o.customerName}</strong> • ${o.phone} • Lớp ${o.className} (#${o.orderCode})</div>`).join("") || "Chưa có khách.";
+      document.getElementById("adm-contacts-list").innerHTML = contacts.map(c => `<div class="rounded-xl border p-2.5"><strong>${c.name}</strong> (${c.email}): ${c.message}</div>`).join("") || "Chưa có liên hệ.";
+    }
+
+    async function toggleOrderPaid(orderId) {
+      const o = await dbGet("orders", orderId); if (!o) return;
+      o.paymentStatus = o.paymentStatus === "Đã thanh toán" ? "Chưa thanh toán" : "Đã thanh toán";
+      await dbPut("orders", o); await renderAdmin(); toast(`#${o.orderCode}: ${o.paymentStatus}`);
+    }
+
+    async function renderRevenueChart(mode) {
+      const orders = (await dbAll("orders")).filter(o => o.status !== "Đã hủy"), groups = {};
+      orders.forEach(o => { const d = new Date(o.createdAt); const k = mode === "month" ? `${d.getMonth()+1}/${d.getFullYear()}` : mode === "week" ? `Tuần ${Math.ceil(d.getDate()/7)}/${d.getMonth()+1}` : d.toLocaleDateString("vi-VN"); groups[k] = (groups[k] || 0) + o.totalAmount; });
+      if (revChartObj) revChartObj.destroy();
+      revChartObj = new Chart(document.getElementById("rev-chart"), { type: "bar", data: { labels: Object.keys(groups), datasets: [{ label: "Doanh thu (VNĐ)", data: Object.values(groups), backgroundColor: "#5865F2", borderRadius: 8 }] }, options: { scales: { y: { beginAtZero: true } } } });
+    }
+    async function downloadStoredFile(fileId) { const f = await dbGet("files", fileId); if (!f?.blob) return toast("File không còn trong lưu trữ!", "err"); const a = document.createElement("a"); a.href = URL.createObjectURL(f.blob); a.download = f.originalName; a.click(); }
+    async function updateOrderStatus(orderId, newStatus) { const o = await dbGet("orders", orderId); if (!o) return; o.status = newStatus; o.history.push({ status: newStatus, at: new Date().toISOString() }); await dbPut("orders", o); if (o.email) await deliverOrderEmail(o, "CUSTOMER", o.email, `[PRINTMATE] Cập nhật đơn #${o.orderCode}: ${newStatus}`, `<p>Đơn #${o.orderCode}: ${newStatus}</p>`, `Đơn #${o.orderCode} vừa chuyển sang trạng thái: ${newStatus}`); await renderAdmin(); toast(`Đã cập nhật #${o.orderCode} → ${newStatus}`); }
+    function updatePriceKey(k, val) { const c = JSON.parse(localStorage.getItem("pm_prices") || "{}"); c[k] = { ...getPrices()[k], price: Math.max(0, Number(val) || 0) }; localStorage.setItem("pm_prices", JSON.stringify(c)); toast("Đã cập nhật đơn giá!"); }
+    function saveMaxMB() { localStorage.setItem("pm_max_mb", String(Math.max(1, Number(document.getElementById("adm-max-mb").value) || 30))); toast("Đã lưu giới hạn MB!"); }
+
+    function saveSystemConfig() {
+      localStorage.setItem("pm_email_cfg", JSON.stringify({ ejsSvc: document.getElementById("cfg-ejs-svc").value.trim(), ejsTpl: document.getElementById("cfg-ejs-tpl").value.trim(), ejsPub: document.getElementById("cfg-ejs-pub").value.trim(), backendUrl: document.getElementById("cfg-backend-url").value.trim() }));
+      localStorage.setItem("pm_bank_cfg", JSON.stringify({ bin: document.getElementById("cfg-bank-bin").value.trim() || "970422", acc: document.getElementById("cfg-bank-acc").value.trim() || "0368853648", name: document.getElementById("cfg-bank-name").value.trim() || "LE PHAM HOANG ANH" }));
+      toast("Đã lưu cấu hình Email & VietQR!");
+    }
+
+    async function sendTestEmail() {
+      saveSystemConfig();
+      const dummy = { id: "TEST", orderCode: "TEST-001", customerName: "Admin Test", totalAmount: 0, status: "Kiểm tra" };
+      const res = await deliverOrderEmail(dummy, "ADMIN", "lephamhoanganh1234887@gmail.com", "[PRINTMATE] Kiểm tra kết nối Email thành công", "<p>OK</p>", "Đây là email kiểm tra từ hệ thống PRINTMATE.");
+      if (res.status === "SENT") toast("✅ Đã gửi email thử nghiệm về lephamhoanganh1234887@gmail.com!");
+      else toast("Gửi thử thất bại: " + res.errorMessage, "err");
+      renderAdmin();
+    }
+
+    async function retryEmailLog(logId) {
+      const log = await dbGet("email_logs", logId); if (!log) return;
+      const o = await dbGet("orders", log.orderId) || { id: log.orderId, orderCode: log.orderCode, customerName: "Khách", totalAmount: 0, status: "" };
+      const res = await deliverOrderEmail(o, log.emailType, log.recipient, log.subject, log.htmlBody, log.textBody, log.id);
+      if (res.status === "SENT") toast("✅ Đã gửi lại email thành công!"); else toast("Vẫn lỗi: " + res.errorMessage, "err");
+      renderAdmin();
+    }
+
+    async function changeAdminPassword() { const np = document.getElementById("adm-new-pass").value; if (np.length < 6) return toast("Tối thiểu 6 ký tự!", "err"); localStorage.setItem("pm_adm_hash", await sha256("pm_salt_" + np)); document.getElementById("adm-new-pass").value = ""; toast("Đã đổi mật khẩu Admin!"); }
+    async function cleanupExpiredFiles() { const now = new Date(), files = await dbAll("files"), orders = await dbAll("orders"), used = new Set(orders.flatMap(o => o.items.map(i => i.fileId))); let n = 0; for (const f of files) if (new Date(f.expiresAt) < now && !used.has(f.id)) { await dbDel("files", f.id); n++; } toast(`Đã dọn ${n} file hết hạn!`); }
+
+    openDB();
+  </script>
+</body>
+</html>
